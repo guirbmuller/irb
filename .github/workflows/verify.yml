@@ -1,0 +1,42 @@
+name: Check IRB editor and Ruby Box isolation
+on:
+  push:
+    branches: [checks/irb-ruby-box]
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    env:
+      PRISM_VERSION: latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 'fd02518a23b3df869d964de3bf8fe59a1fd7d09e'
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: ruby/setup-ruby@145243922b4465b78e04dd66294782c7de45901f
+        with:
+          ruby-version: '4.1'
+          bundler-cache: true
+      - name: Check edit with warnings enabled
+        shell: bash
+        run: |
+          echo 'ZGlmZiAtLWdpdCBhL3Rlc3QvaXJiL3Rlc3RfY29tbWFuZC5yYiBiL3Rlc3QvaXJiL3Rlc3RfY29tbWFuZC5yYgppbmRleCA5NzRkNmVkLi5iZDU1YWQ5IDEwMDY0NAotLS0gYS90ZXN0L2lyYi90ZXN0X2NvbW1hbmQucmIKKysrIGIvdGVzdC9pcmIvdGVzdF9jb21tYW5kLnJiCkBAIC05NjEsMTUgKzk2MSwxNSBAQCBtb2R1bGUgVGVzdElSQgogICAgIGVuZAogCiAgICAgZGVmIHRlc3RfZWRpdF9sb2Fkc19maWxlX3doZW5fZW5hYmxlZAotICAgICAgYXNzZXJ0X2VkaXRfbG9hZCh0cnVlLCAwLCA0MikKKyAgICAgIGFzc2VydF9lZGl0X2xvYWQodHJ1ZSwgMCwgdHJ1ZSkKICAgICBlbmQKIAogICAgIGRlZiB0ZXN0X2VkaXRfb25seV9vcGVuc19maWxlX2J5X2RlZmF1bHQKLSAgICAgIGFzc2VydF9lZGl0X2xvYWQobmlsLCAwLCBuaWwpCisgICAgICBhc3NlcnRfZWRpdF9sb2FkKG5pbCwgMCwgZmFsc2UpCiAgICAgZW5kCiAKICAgICBkZWYgdGVzdF9lZGl0X2RvZXNfbm90X2xvYWRfZmlsZV93aGVuX2VkaXRvcl9mYWlscwotICAgICAgYXNzZXJ0X2VkaXRfbG9hZCh0cnVlLCAxLCBuaWwpCisgICAgICBhc3NlcnRfZWRpdF9sb2FkKHRydWUsIDEsIGZhbHNlKQogICAgIGVuZAogCiAgICAgZGVmIHRlc3RfZWRpdF93aXRoX2VkaXRvcl9lbnZfdmFyCkBAIC05OTEsOSArOTkxLDkgQEAgbW9kdWxlIFRlc3RJUkIKICAgICAgIERpci5ta3RtcGRpciBkbyB8ZGlyfAogICAgICAgICB0YXJnZXQgPSBGaWxlLmpvaW4oZGlyLCAiZWRpdGVkIGZpbGUucmIiKQogICAgICAgICBlZGl0b3IgPSBGaWxlLmpvaW4oZGlyLCAiZWRpdG9yLnJiIikKLSAgICAgICAgRmlsZS53cml0ZSh0YXJnZXQsICIkaXJiX2VkaXRfbG9hZGVkID0gMCIpCisgICAgICAgIEZpbGUud3JpdGUodGFyZ2V0LCAicmFpc2UgJ2xvYWRlZCBiZWZvcmUgZWRpdGluZyciKQogICAgICAgICBGaWxlLndyaXRlKGVkaXRvciwgPDx+UlVCWSkKLSAgICAgICAgICBGaWxlLndyaXRlKEFSR1YuZmV0Y2goMCksICIkaXJiX2VkaXRfbG9hZGVkID0gNDIiKQorICAgICAgICAgIEZpbGUud3JpdGUoQVJHVi5mZXRjaCgwKSwgJ0ZpbGUud3JpdGUoX19GSUxFX18gKyAiLmxvYWRlZCIsICJlZGl0ZWQiKScpCiAgICAgICAgICAgZXhpdCAje2VkaXRvcl9zdGF0dXN9CiAgICAgICAgIFJVQlkKICAgICAgICAgRU5WWyJWSVNVQUwiXSA9IFNoZWxsd29yZHMuam9pbihbUmJDb25maWcucnVieSwgZWRpdG9yXSkKQEAgLTEwMDIsMTAgKzEwMDIsOCBAQCBtb2R1bGUgVGVzdElSQgogICAgICAgICBfLCBlcnIgPSBleGVjdXRlX2xpbmVzKCJlZGl0ICN7dGFyZ2V0fSIsIGNvbmY6IGNvbmYpCiAKICAgICAgICAgYXNzZXJ0X2VtcHR5IGVycgotICAgICAgICBhc3NlcnRfZXF1YWwgZXhwZWN0ZWQsICRpcmJfZWRpdF9sb2FkZWQKKyAgICAgICAgYXNzZXJ0X2VxdWFsIGV4cGVjdGVkLCBGaWxlLmV4aXN0PygiI3t0YXJnZXR9LmxvYWRlZCIpCiAgICAgICBlbmQKLSAgICBlbnN1cmUKLSAgICAgICRpcmJfZWRpdF9sb2FkZWQgPSBuaWwKICAgICBlbmQKICAgZW5kCiAK' | base64 -d | git apply
+          bundle exec ruby -w -Ilib -Itest test/irb/test_command.rb 2>&1 | tee "$RUNNER_TEMP/edit"
+          ! grep -F 'test_command.rb:' "$RUNNER_TEMP/edit" | grep -F 'warning:'
+          git restore --source=9c2e5423ead93df06bebe159535dfe4421c82ed7 --worktree -- doc/Configurations.md lib/irb/command/edit.rb lib/irb/init.rb test/irb/test_command.rb
+          git diff --exit-code 9c2e5423ead93df06bebe159535dfe4421c82ed7 -- lib/irb test/irb doc/Configurations.md
+      - name: Confirm Ruby Box cannot find Prism on master
+        shell: bash
+        run: |
+          if bundle exec ruby -Ilib -Itest test/irb/test_irb.rb --name=test_context_mode_ruby_box 2>&1 | tee "$RUNNER_TEMP/before"; then exit 1; fi
+          grep -F 'cannot load such file -- prism' "$RUNNER_TEMP/before"
+      - name: Check the child process with the bundled dependency
+        shell: bash
+        run: |
+          echo 'ZGlmZiAtLWdpdCBhL3Rlc3QvaXJiL3Rlc3RfaXJiLnJiIGIvdGVzdC9pcmIvdGVzdF9pcmIucmIKaW5kZXggYTg2YjE2ZC4uNmEzNDZhMSAxMDA2NDQKLS0tIGEvdGVzdC9pcmIvdGVzdF9pcmIucmIKKysrIGIvdGVzdC9pcmIvdGVzdF9pcmIucmIKQEAgLTEwMDYsNyArMTAwNiw5IEBAIG1vZHVsZSBUZXN0SVJCCiAgICAgICAgICV3W0JVTkRMRVJfU0VUVVAgQlVORExFUl9WRVJTSU9OIEJVTkRMRV9CSU5fUEFUSCBCVU5ETEVfR0VNRklMRSBSVUJZT1BUXS5lYWNoIGRvIHxlbnZ8CiAgICAgICAgICAgQGVudnNbZW52XSA9IG5pbAogICAgICAgICBlbmQKLSAgICAgICAgQGVudnNbJ1JVQllMSUInXSA9IEdlbS5sb2FkZWRfc3BlY3MuZmV0Y2goJ3JlbGluZScpLmZ1bGxfcmVxdWlyZV9wYXRocy5qb2luKEZpbGU6OlBBVEhfU0VQQVJBVE9SKQorICAgICAgICAjIEtlZXAgdGhlIGJ1bmRsZWQgUHJpc20gYXZhaWxhYmxlIGV2ZW4gd2hlbiBpdCBjb21lcyBmcm9tIGEgZ2l0IGNoZWNrb3V0LgorICAgICAgICBwYXRocyA9ICV3W3JlbGluZSBwcmlzbV0uZmxhdF9tYXAgeyB8bmFtZXwgR2VtLmxvYWRlZF9zcGVjcy5mZXRjaChuYW1lKS5mdWxsX3JlcXVpcmVfcGF0aHMgfQorICAgICAgICBAZW52c1snUlVCWUxJQiddID0gcGF0aHMuam9pbihGaWxlOjpQQVRIX1NFUEFSQVRPUikKICAgICAgIGVuZAogCiAgICAgICB3cml0ZV9yYyA8PH4nUlVCWScK' | base64 -d | git apply
+          bundle exec ruby -Ilib -Itest test/irb/test_irb.rb --name=test_context_mode_ruby_box
+          bundle exec rake test
+          bundle exec rubocop test/irb/test_irb.rb
